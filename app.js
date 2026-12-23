@@ -280,6 +280,11 @@ async function initIndexPage() {
   const tabRegister = document.getElementById('tab-register');
   const loginForm = document.getElementById('login-form');
   const registerForm = document.getElementById('register-form');
+  const forgotForm = document.getElementById('forgot-form');
+  const forgotPasswordLink = document.getElementById('forgot-password-link');
+  const forgotBackBtn = document.getElementById('forgot-back-btn');
+  const forgotEmailInput = document.getElementById('forgot-email');
+  const forgotSubmitBtn = document.getElementById('forgot-submit');
   const noticeEl = document.getElementById('auth-notice');
   const sessionBanner = document.getElementById('session-banner');
   const sessionSignoutBtn = document.getElementById('session-signout-btn');
@@ -292,11 +297,67 @@ async function initIndexPage() {
     tabRegister.classList.toggle('is-active', !isLogin);
     loginForm.hidden = !isLogin;
     registerForm.hidden = isLogin;
+    forgotForm.hidden = true;
     setBanner(noticeEl, '');
   }
 
   tabLogin.addEventListener('click', () => switchTab('login'));
   tabRegister.addEventListener('click', () => switchTab('register'));
+
+  forgotPasswordLink.addEventListener('click', () => {
+    const loginEmailVal = document.getElementById('login-email').value.trim();
+    if (loginEmailVal) {
+      forgotEmailInput.value = loginEmailVal;
+    }
+    loginForm.hidden = true;
+    registerForm.hidden = true;
+    forgotForm.hidden = false;
+    setBanner(noticeEl, '');
+    forgotEmailInput.focus();
+  });
+
+  forgotBackBtn.addEventListener('click', () => {
+    switchTab('login');
+  });
+
+  forgotForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setBanner(noticeEl, '');
+
+    const email = forgotEmailInput.value.trim();
+    if (!email) {
+      setBanner(noticeEl, 'Masukkan alamat email akun Anda.');
+      forgotEmailInput.focus();
+      return;
+    }
+
+    const redirectTo = `${SITE_BASE_URL.replace(/\/+$/, '')}/reset.html`;
+    setButtonLoading(forgotSubmitBtn, true, 'Mengirim link...', 'Kirim link reset');
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo,
+      });
+
+      if (error) {
+        if (/rate limit|too many/i.test(error.message)) {
+          throw new Error('Terlalu banyak permintaan. Tunggu beberapa saat sebelum mencoba lagi.');
+        }
+        throw new Error(error.message);
+      }
+
+      setBanner(
+        noticeEl,
+        'Jika email terdaftar, link reset password telah dikirim. Cek inbox atau folder spam Anda.',
+        'success'
+      );
+      forgotForm.reset();
+    } catch (err) {
+      setBanner(noticeEl, err.message || 'Gagal mengirim link reset password.');
+    } finally {
+      setButtonLoading(forgotSubmitBtn, false, '', 'Kirim link reset');
+    }
+  });
 
   // Live username sanitization feedback
   const regUsernameInput = document.getElementById('register-username');
@@ -1064,6 +1125,229 @@ async function initInboxPage() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Page: reset.html (Zero-Knowledge Password Recovery & Key Rotation)         */
+/* -------------------------------------------------------------------------- */
+
+async function initResetPage() {
+  const supabase = createAuthClient();
+
+  const loadingState = document.getElementById('reset-loading');
+  const invalidState = document.getElementById('reset-invalid');
+  const invalidText = document.getElementById('reset-invalid-text');
+  const formCard = document.getElementById('reset-form-card');
+  const emailLabel = document.getElementById('reset-email-label');
+  const noticeEl = document.getElementById('reset-notice');
+  const resetForm = document.getElementById('reset-form');
+  const passwordInput = document.getElementById('reset-password');
+  const confirmInput = document.getElementById('reset-password-confirm');
+  const confirmCheckbox = document.getElementById('reset-confirm-checkbox');
+  const submitBtn = document.getElementById('reset-submit');
+
+  let recoveryUser = null;
+  let resolved = false;
+  let fallbackTimer = null;
+
+  function showInvalid(message) {
+    if (resolved) return;
+    resolved = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    loadingState.hidden = true;
+    formCard.hidden = true;
+    if (message) {
+      invalidText.textContent = message;
+    }
+    invalidState.hidden = false;
+  }
+
+  function showRecoveryForm(user) {
+    if (resolved && !formCard.hidden) return;
+    resolved = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    recoveryUser = user;
+    clearUnlockedKeyFromSession();
+    emailLabel.textContent = user.email ? user.email : '';
+    loadingState.hidden = true;
+    invalidState.hidden = true;
+    formCard.hidden = false;
+    passwordInput.focus();
+  }
+
+  // Detect expired/invalid link errors returned by Supabase in URL hash or query
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const queryParams = new URLSearchParams(window.location.search);
+  const urlError = hashParams.get('error') || queryParams.get('error');
+  const urlErrorCode = hashParams.get('error_code') || queryParams.get('error_code');
+  const urlErrorDesc =
+    hashParams.get('error_description') || queryParams.get('error_description');
+
+  if (urlError || urlErrorCode) {
+    const friendly =
+      urlErrorCode === 'otp_expired'
+        ? 'Link reset password sudah kedaluwarsa atau pernah digunakan. Minta link reset baru dari halaman Masuk.'
+        : urlErrorDesc || 'Link reset password tidak valid. Silakan minta link reset baru.';
+    showInvalid(friendly);
+    return;
+  }
+
+  const hasRecoveryHint =
+    hashParams.get('type') === 'recovery' ||
+    Boolean(hashParams.get('access_token')) ||
+    Boolean(queryParams.get('code'));
+
+  // Listen for PASSWORD_RECOVERY before checking getSession()
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session?.user) {
+      showRecoveryForm(session.user);
+    }
+  });
+
+  // Fallback wait for PKCE/hash exchange or direct visit detection
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (session?.user && hasRecoveryHint) {
+    showRecoveryForm(session.user);
+  } else if (!hasRecoveryHint) {
+    showInvalid();
+  } else {
+    fallbackTimer = setTimeout(async () => {
+      if (resolved) return;
+      const {
+        data: { session: retrySession },
+      } = await supabase.auth.getSession();
+      if (retrySession?.user) {
+        showRecoveryForm(retrySession.user);
+      } else {
+        showInvalid(
+          'Sesi pemulihan tidak ditemukan atau tautan sudah kedaluwarsa. Silakan minta link reset baru.'
+        );
+      }
+    }, 3500);
+  }
+
+  confirmCheckbox.addEventListener('change', () => {
+    submitBtn.disabled = !confirmCheckbox.checked;
+  });
+
+  resetForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setBanner(noticeEl, '');
+
+    if (!recoveryUser) {
+      setBanner(noticeEl, 'Sesi pemulihan tidak aktif. Silakan buka kembali link dari email.');
+      return;
+    }
+
+    const newPassword = passwordInput.value;
+    const confirmPassword = confirmInput.value;
+
+    if (newPassword.length < 8) {
+      setBanner(noticeEl, 'Password baru minimal 8 karakter.');
+      passwordInput.focus();
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setBanner(noticeEl, 'Konfirmasi password baru tidak cocok.');
+      confirmInput.focus();
+      return;
+    }
+
+    if (!confirmCheckbox.checked) {
+      setBanner(
+        noticeEl,
+        'Centang konfirmasi terlebih dahulu bahwa Anda memahami pesan lama akan hangus.'
+      );
+      confirmCheckbox.focus();
+      return;
+    }
+
+    setButtonLoading(
+      submitBtn,
+      true,
+      'Merotasi kunci & menyimpan...',
+      'Reset password & buat kunci baru'
+    );
+    confirmCheckbox.disabled = true;
+
+    try {
+      assertWebCryptoAvailable();
+
+      // 1. Update password via Supabase Auth
+      const { error: updateAuthError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (updateAuthError) {
+        throw new Error(`Gagal memperbarui password: ${updateAuthError.message}`);
+      }
+
+      // 2. Generate brand-new RSA-OAEP 2048-bit keypair + salted AES-GCM wrapping
+      const keyPair = await generateKeyPair();
+      const publicKeyBase64 = await exportPublicKey(keyPair.publicKey);
+      const { encryptedPrivateKey, salt, iv } = await encryptPrivateKey(
+        keyPair.privateKey,
+        newPassword
+      );
+
+      // 3. Update encrypted keys on user's profiles row
+      const { data: updatedProfile, error: profileUpdateError } = await supabase
+        .from('profiles')
+        .update({
+          public_key: publicKeyBase64,
+          encrypted_private_key: encryptedPrivateKey,
+          private_key_salt: salt,
+          private_key_iv: iv,
+        })
+        .eq('id', recoveryUser.id)
+        .select('id, username')
+        .maybeSingle();
+
+      if (profileUpdateError) {
+        throw new Error(
+          `Password sudah diperbarui, tetapi gagal memperbarui kunci profil (${profileUpdateError.message}). Pastikan patch GRANT UPDATE & RLS di schema.sql sudah dijalankan.`
+        );
+      }
+
+      if (!updatedProfile) {
+        throw new Error(
+          'Password sudah diperbarui, tetapi baris profil tidak ditemukan atau tidak memiliki izin UPDATE. Jalankan patch schema.sql lalu coba lagi.'
+        );
+      }
+
+      // 4. Delete all old unopened messages encrypted with the lost key
+      const { error: deleteMessagesError } = await supabase
+        .from('messages')
+        .delete()
+        .eq('recipient_id', recoveryUser.id);
+
+      if (deleteMessagesError) {
+        throw new Error(
+          `Kunci baru sudah disimpan, tetapi gagal menghapus pesan lama (${deleteMessagesError.message}).`
+        );
+      }
+
+      // 5. Save unlocked new private key only in tab-scoped sessionStorage
+      const pkcs8Base64 = await exportPrivateKeyPkcs8(keyPair.privateKey);
+      saveUnlockedKeyToSession(pkcs8Base64, {
+        id: updatedProfile.id,
+        username: updatedProfile.username,
+      });
+
+      subscription.unsubscribe();
+      window.location.replace('inbox.html');
+    } catch (err) {
+      setBanner(noticeEl, err.message || 'Gagal menyelesaikan reset password.');
+      confirmCheckbox.disabled = false;
+      setButtonLoading(submitBtn, false, '', 'Reset password & buat kunci baru');
+      submitBtn.disabled = !confirmCheckbox.checked;
+    }
+  });
+}
+
+/* -------------------------------------------------------------------------- */
 /* Bootstrap                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -1077,6 +1361,8 @@ function bootstrap() {
     initSendPage();
   } else if (page === 'inbox') {
     initInboxPage();
+  } else if (page === 'reset') {
+    initResetPage();
   }
 }
 

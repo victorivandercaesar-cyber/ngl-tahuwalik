@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reset password — ngl.tahuwalik</title>
+    <meta
+      name="description"
+      content="Atur ulang password dan buat kunci enkripsi baru untuk akun ngl.tahuwalik."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ngl-theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="reset">
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>ngl.tahuwalik</span>
+        </a>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-theme-toggle
+            aria-label="Ganti ke tema gelap"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content main-content--center">
+        <!-- Loading / verifying recovery link -->
+        <div id="reset-loading" class="loading-state">memverifikasi tautan pemulihan...</div>
+
+        <!-- Invalid / expired recovery link -->
+        <section id="reset-invalid" class="card card--stack card--centered" hidden>
+          <p class="eyebrow">tautan tidak valid</p>
+          <h1 class="card-title">Link reset tidak aktif</h1>
+          <p id="reset-invalid-text" class="muted" style="margin: 0; font-size: 0.9rem">
+            Link reset password sudah kedaluwarsa, pernah dipakai, atau tidak dibuka dari email
+            pemulihan.
+          </p>
+          <a href="index.html" class="btn btn-primary btn-sm" style="margin-top: 6px">
+            Kembali ke halaman masuk
+          </a>
+        </section>
+
+        <!-- Recovery form -->
+        <section id="reset-form-card" class="card card--stack" hidden>
+          <div>
+            <p class="eyebrow">pemulihan akun · zero-knowledge</p>
+            <h1 class="card-title" style="margin-top: 4px">Atur password baru</h1>
+            <p id="reset-email-label" class="muted mono" style="margin: 4px 0 0; font-size: 0.8rem"></p>
+          </div>
+
+          <div class="warning-box" role="note">
+            <strong>Peringatan zero-knowledge</strong>
+            <p>
+              Server tidak menyimpan password lama maupun kunci privatmu. Mereset password akan
+              membuat pasangan kunci enkripsi RSA-OAEP baru dan menghapus permanen semua pesan lama
+              yang belum dibuka.
+            </p>
+          </div>
+
+          <p id="reset-notice" class="notice" role="alert" hidden></p>
+
+          <form id="reset-form" class="form" novalidate>
+            <div class="field">
+              <label class="field-label" for="reset-password">Password baru</label>
+              <input
+                id="reset-password"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Minimal 8 karakter"
+                minlength="8"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="reset-password-confirm">Ulangi password baru</label>
+              <input
+                id="reset-password-confirm"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Ketik ulang password baru"
+                minlength="8"
+                required
+              />
+            </div>
+
+            <label class="checkbox-row" for="reset-confirm-checkbox">
+              <input id="reset-confirm-checkbox" type="checkbox" required />
+              <span>
+                Saya mengerti bahwa kunci enkripsi baru akan dibuat dan seluruh pesan lama yang
+                belum dibuka akan hangus permanen.
+              </span>
+            </label>
+
+            <button id="reset-submit" class="btn btn-danger btn-full" type="submit" disabled>
+              Reset password &amp; buat kunci baru
+            </button>
+          </form>
+        </section>
+
+        <div class="meta-notes">
+          <p>· Kunci publik baru langsung aktif pada link <span class="mono">send.html?u=...</span> Anda.</p>
+          <p>· Password dan kunci privat baru tidak pernah terlihat oleh pengelola server.</p>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <span class="mono">ngl.tahuwalik.site</span>
+        <span>RSA-OAEP + AES-GCM</span>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

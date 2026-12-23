@@ -560,6 +560,77 @@ textarea {
   margin: 0;
 }
 
+/* Auth helper links & recovery warning ------------------------------------- */
+
+.auth-link-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.text-link-btn {
+  appearance: none;
+  border: 0;
+  padding: 2px 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.text-link-btn:hover {
+  color: var(--text);
+}
+
+.text-link-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.warning-box {
+  padding: 12px 13px;
+  border-radius: var(--radius);
+  border: 1px solid var(--danger-border);
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.warning-box strong {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.warning-box p {
+  margin: 0;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--danger);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 /* Send page recipient badge ------------------------------------------------ */
 
 .recipient-row {

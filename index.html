@@ -143,6 +143,41 @@
             <button id="login-submit" class="btn btn-primary btn-full" type="submit">
               Masuk
             </button>
+
+            <div class="auth-link-row">
+              <button type="button" id="forgot-password-link" class="text-link-btn">
+                Lupa password?
+              </button>
+            </div>
+          </form>
+
+          <!-- Form Lupa Password -->
+          <form id="forgot-form" class="form" hidden novalidate>
+            <div class="field">
+              <label class="field-label" for="forgot-email">Email akun</label>
+              <input
+                id="forgot-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                placeholder="kamu@contoh.com"
+                required
+              />
+              <span class="field-hint">
+                Link reset akan dikirim ke email Anda. Karena sifat zero-knowledge, reset password
+                akan membuat kunci enkripsi baru dan menghapus pesan lama yang belum dibuka.
+              </span>
+            </div>
+
+            <button id="forgot-submit" class="btn btn-primary btn-full" type="submit">
+              Kirim link reset
+            </button>
+
+            <div class="auth-link-row">
+              <button type="button" id="forgot-back-btn" class="text-link-btn">
+                Kembali ke Masuk
+              </button>
+            </div>
           </form>
 
           <!-- Form Daftar -->
