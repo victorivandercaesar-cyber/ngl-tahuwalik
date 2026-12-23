@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ngl.tahuwalik — pesan anonim terenkripsi</title>
+    <meta
+      name="description"
+      content="Terima pesan anonim terenkripsi end-to-end dengan mekanisme burn-after-reading."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ngl-theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="index">
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>ngl.tahuwalik</span>
+        </a>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-theme-toggle
+            aria-label="Ganti ke tema gelap"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content main-content--center">
+        <section class="hero">
+          <p class="eyebrow">zero-knowledge · burn after reading</p>
+          <h1 class="hero-title">Pesan anonim yang hanya bisa dibaca sekali olehmu.</h1>
+          <p class="hero-subtitle">
+            Setiap pesan dienkripsi di browser pengirim sebelum tersimpan. Bahkan pengelola
+            server tidak bisa membacanya.
+          </p>
+        </section>
+
+        <div id="session-banner" class="session-banner" hidden>
+          <span>Sesi akun aktif. Masukkan password untuk membuka kunci inbox.</span>
+          <button type="button" id="session-signout-btn" class="btn btn-secondary btn-sm">
+            Keluar
+          </button>
+        </div>
+
+        <section class="card" aria-label="Autentikasi akun">
+          <div class="segmented" role="tablist" aria-label="Pilih masuk atau daftar">
+            <button
+              type="button"
+              id="tab-login"
+              class="segmented-btn is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="login-form"
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              id="tab-register"
+              class="segmented-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="register-form"
+            >
+              Daftar
+            </button>
+          </div>
+
+          <p id="auth-notice" class="notice" role="alert" hidden style="margin-bottom: 14px"></p>
+
+          <!-- Form Masuk -->
+          <form id="login-form" class="form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+            <div class="field">
+              <label class="field-label" for="login-email">Email</label>
+              <input
+                id="login-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                placeholder="kamu@contoh.com"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="login-password">Password</label>
+              <input
+                id="login-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Masukkan password"
+                required
+              />
+            </div>
+
+            <button id="login-submit" class="btn btn-primary btn-full" type="submit">
+              Masuk
+            </button>
+          </form>
+
+          <!-- Form Daftar -->
+          <form
+            id="register-form"
+            class="form"
+            role="tabpanel"
+            aria-labelledby="tab-register"
+            hidden
+            novalidate
+          >
+            <div class="field">
+              <label class="field-label" for="register-username">Username</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix" aria-hidden="true">@</span>
+                <input
+                  id="register-username"
+                  class="input input--prefixed"
+                  type="text"
+                  autocomplete="username"
+                  spellcheck="false"
+                  autocapitalize="none"
+                  placeholder="nama_kamu"
+                  maxlength="24"
+                  required
+                />
+              </div>
+              <span id="username-preview" class="field-hint mono">
+                ngl.tahuwalik.site/send.html?u=username
+              </span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="register-email">Email</label>
+              <input
+                id="register-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                placeholder="kamu@contoh.com"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="register-password">Password</label>
+              <input
+                id="register-password"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Minimal 8 karakter"
+                minlength="8"
+                required
+              />
+              <span class="field-hint">
+                Digunakan untuk membuka kunci privat di browser. Jangan sampai lupa karena kunci
+                tidak bisa dipulihkan tanpa password ini.
+              </span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="register-password-confirm">Ulangi password</label>
+              <input
+                id="register-password-confirm"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Ketik ulang password"
+                minlength="8"
+                required
+              />
+            </div>
+
+            <button id="register-submit" class="btn btn-primary btn-full" type="submit">
+              Buat akun
+            </button>
+          </form>
+        </section>
+
+        <div class="meta-notes">
+          <p>· Pasangan kunci RSA-OAEP 2048-bit dibuat lokal di browser Anda saat mendaftar.</p>
+          <p>· Kunci privat dilindungi PBKDF2-SHA256 (200.000 iterasi) + salt unik acak.</p>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <span class="mono">ngl.tahuwalik.site</span>
+        <span>RSA-OAEP + AES-GCM</span>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

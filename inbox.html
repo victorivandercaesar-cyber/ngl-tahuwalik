@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inbox — ngl.tahuwalik</title>
+    <meta name="description" content="Inbox pesan anonim terenkripsi milik Anda." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ngl-theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="inbox">
+    <div class="page-shell page-shell--wide">
+      <header class="topbar">
+        <a class="brand" href="inbox.html">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>ngl.tahuwalik</span>
+        </a>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-theme-toggle
+            aria-label="Ganti ke tema gelap"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Keluar</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- Loading -->
+        <div id="inbox-loading" class="loading-state">memeriksa sesi & kunci...</div>
+
+        <!-- Unlock view (shown when tab lacks unlocked private key in sessionStorage) -->
+        <section id="unlock-view" class="card card--stack" hidden>
+          <div>
+            <p class="eyebrow">kunci privat terkunci</p>
+            <h1 class="card-title" style="margin-top: 4px">
+              Buka inbox <span id="unlock-handle" class="mono">@username</span>
+            </h1>
+            <p class="muted" style="margin: 6px 0 0; font-size: 0.88rem">
+              Kunci privat hanya disimpan sementara di tab ini. Masukkan password untuk
+              mendekripsi pesan secara lokal.
+            </p>
+          </div>
+
+          <p id="unlock-notice" class="notice" role="alert" hidden></p>
+
+          <form id="unlock-form" class="form" novalidate>
+            <div class="field">
+              <label class="field-label" for="unlock-password">Password akun</label>
+              <input
+                id="unlock-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Masukkan password"
+                required
+              />
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button id="unlock-submit" class="btn btn-primary" type="submit" style="flex: 1">
+                Buka inbox
+              </button>
+              <button id="unlock-signout" class="btn btn-secondary" type="button">Keluar</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Inbox content -->
+        <div id="inbox-content" class="main-content" hidden style="gap: 18px">
+          <!-- Share Link Card -->
+          <section class="card share-card" aria-label="Link publik inbox">
+            <div class="share-header">
+              <div>
+                <p class="eyebrow">link publikmu</p>
+                <p id="inbox-handle" class="inbox-handle">@username</p>
+              </div>
+              <a
+                id="open-send-link"
+                class="btn btn-ghost btn-sm"
+                href="send.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Pratinjau
+              </a>
+            </div>
+
+            <div class="share-box">
+              <span id="share-link-text" class="share-link">
+                https://ngl.tahuwalik.site/send.html?u=username
+              </span>
+              <button type="button" id="copy-link-btn" class="btn btn-primary btn-sm">
+                Salin link
+              </button>
+            </div>
+
+            <div class="share-sub">
+              <span>Bagikan link ini untuk menerima pesan anonim terenkripsi.</span>
+            </div>
+          </section>
+
+          <!-- Sealed Messages Section -->
+          <section aria-label="Daftar pesan tersegel" style="display: flex; flex-direction: column; gap: 12px">
+            <div class="inbox-section-head">
+              <div class="inbox-section-title">
+                <h2>Pesan masuk</h2>
+                <span id="message-count" class="count-label">0 pesan</span>
+              </div>
+              <button type="button" id="refresh-btn" class="btn btn-secondary btn-sm">
+                Muat ulang
+              </button>
+            </div>
+
+            <p id="inbox-notice" class="notice" role="alert" hidden></p>
+
+            <ul id="messages-list" class="sealed-list" hidden></ul>
+
+            <div id="empty-state" class="empty-state">
+              <p class="empty-title">Belum ada pesan tersegel</p>
+              <p>Salin dan bagikan link publikmu. Pesan yang masuk akan muncul di sini.</p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <span class="mono">ngl.tahuwalik.site</span>
+        <span>burn after reading aktif</span>
+      </footer>
+    </div>
+
+    <!-- Reading Modal -->
+    <div
+      id="read-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="read-modal-code"
+      hidden
+    >
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="read-modal-code" class="modal-title mono">#000000</h2>
+            <p id="read-modal-time" class="modal-subtitle mono">—</p>
+          </div>
+          <button
+            type="button"
+            id="read-modal-close-x"
+            class="icon-btn icon-btn--ghost"
+            aria-label="Tutup pesan"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p id="read-modal-status" class="notice" hidden></p>
+          <p id="read-modal-body" class="message-text"></p>
+        </div>
+
+        <div class="modal-footer">
+          <span class="modal-note">Didekripsi lokal di browser</span>
+          <button type="button" id="read-modal-close-btn" class="btn btn-secondary btn-sm">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Burn-After-Reading Confirmation Dialog -->
+    <div
+      id="confirm-burn-modal"
+      class="modal-overlay modal-overlay--top"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="burn-dialog-title"
+      aria-describedby="burn-dialog-desc"
+      hidden
+    >
+      <div class="modal-dialog modal-dialog--narrow">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="burn-dialog-title" class="modal-title">Hapus pesan ini permanen?</h2>
+            <p class="modal-subtitle mono">burn after reading</p>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <p id="burn-dialog-desc" class="burn-copy">
+            Jika kamu menutup pesan ini sekarang, pesan akan langsung dihapus permanen dari server
+            dan tidak bisa dibuka atau dipulihkan lagi.
+          </p>
+          <p id="burn-notice" class="notice" role="alert" hidden></p>
+        </div>
+
+        <div class="modal-footer modal-footer--end">
+          <button type="button" id="burn-cancel-btn" class="btn btn-secondary btn-sm">
+            Tetap baca
+          </button>
+          <button type="button" id="burn-confirm-btn" class="btn btn-danger btn-sm">
+            Hapus &amp; tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

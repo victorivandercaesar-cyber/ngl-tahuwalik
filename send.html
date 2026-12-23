@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kirim pesan anonim — ngl.tahuwalik</title>
+    <meta name="description" content="Kirim pesan anonim terenkripsi secara langsung." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ngl-theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="send">
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>ngl.tahuwalik</span>
+        </a>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-theme-toggle
+            aria-label="Ganti ke tema gelap"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content main-content--center">
+        <!-- Loading -->
+        <div id="send-loading" class="loading-state">memuat kunci publik penerima...</div>
+
+        <!-- Error / Invalid Username -->
+        <section id="send-error" class="card card--stack card--centered" hidden>
+          <p class="eyebrow">tidak tersedia</p>
+          <h1 class="card-title">Halaman tidak ditemukan</h1>
+          <p id="send-error-text" class="muted" style="margin: 0; font-size: 0.9rem"></p>
+          <a href="index.html" class="btn btn-secondary btn-sm" style="margin-top: 6px">
+            Kembali ke beranda
+          </a>
+        </section>
+
+        <!-- Form Kirim -->
+        <section id="send-form-card" class="card card--stack" hidden>
+          <div class="recipient-row">
+            <div>
+              <p class="eyebrow">kirim pesan anonim ke</p>
+              <h1 id="recipient-handle" class="recipient-handle">@username</h1>
+            </div>
+            <span class="status-pill">terenkripsi</span>
+          </div>
+
+          <p id="send-notice" class="notice" role="alert" hidden></p>
+
+          <form id="send-form" class="form" novalidate>
+            <div class="field">
+              <label class="field-label" for="message-input">Pesanmu</label>
+              <textarea
+                id="message-input"
+                class="textarea"
+                placeholder="Tulis sesuatu dengan jujur, tenang, tanpa identitas..."
+                maxlength="1000"
+                required
+              ></textarea>
+              <div class="field-meta">
+                <span class="field-hint">Ctrl + Enter untuk kirim</span>
+                <span id="char-counter" class="char-counter">0 / 1000</span>
+              </div>
+            </div>
+
+            <button id="send-submit" class="btn btn-primary btn-full" type="submit">
+              Kirim pesan
+            </button>
+          </form>
+        </section>
+
+        <!-- Success -->
+        <section id="send-success" class="card card--stack card--centered" hidden>
+          <p class="eyebrow">terkirim</p>
+          <h1 class="card-title">Pesan terenkripsi dikirim</h1>
+          <p class="muted" style="margin: 0; font-size: 0.9rem">
+            Pesanmu untuk <span id="sent-to-handle" class="mono">@username</span> sudah disegel dan
+            hanya bisa dibaca sekali oleh pemilik inbox.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px">
+            <button type="button" id="send-another-btn" class="btn btn-primary btn-sm">
+              Kirim pesan lain
+            </button>
+            <a href="index.html" class="btn btn-secondary btn-sm">Buat inbox sendiri</a>
+          </div>
+        </section>
+
+        <div class="meta-notes">
+          <p>· Pesan dienkripsi di browser Anda dengan kunci publik penerima sebelum dikirim.</p>
+          <p>· Tidak ada akun, nama, maupun teks asli yang tersimpan di server.</p>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <span class="mono">ngl.tahuwalik.site</span>
+        <a href="index.html">Buat inboxmu</a>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
