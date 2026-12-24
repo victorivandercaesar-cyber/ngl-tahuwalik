@@ -1,5 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SITE_BASE_URL } from './config.js';
+import {
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  SITE_BASE_URL,
+  DOWNLOAD_ANDROID_URL,
+  DOWNLOAD_WINDOWS_URL,
+} from './config.js';
 import {
   assertWebCryptoAvailable,
   generateKeyPair,
@@ -1348,28 +1354,36 @@ async function initResetPage() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* PWA Install Prompt (Android/Chrome/Edge + iOS Safari hint)                 */
+/* Download Menu (Android .apk / Windows .exe / PWA fallback)                 */
 /* -------------------------------------------------------------------------- */
 
 function initInstallPrompt() {
-  const installBtn = document.getElementById('install-app-btn');
-  if (!installBtn) return;
+  const downloadBtn = document.getElementById('install-app-btn');
+  if (!downloadBtn) return;
 
-  const iosModal = document.getElementById('ios-install-modal');
-  const iosHint = document.getElementById('ios-install-hint');
-  const iosCloseX = document.getElementById('ios-install-close-x');
-  const iosCloseBtn = document.getElementById('ios-install-close-btn');
+  const downloadModal = document.getElementById('download-modal');
+  const closeX = document.getElementById('download-modal-close-x');
+  const androidLink = document.getElementById('download-android-link');
+  const androidStatus = document.getElementById('download-android-status');
+  const windowsLink = document.getElementById('download-windows-link');
+  const windowsStatus = document.getElementById('download-windows-status');
+  const pwaLink = document.getElementById('download-pwa-link');
+  const pwaHint = document.getElementById('download-pwa-hint');
 
   const IOS_HINT_TEXT = 'Ketuk ikon Share (↑) di bawah, lalu pilih Add to Home Screen.';
+  const GENERIC_PWA_HINT = 'Gunakan menu browser Anda untuk memasang halaman ini sebagai aplikasi.';
   let deferredPrompt = null;
 
   const standaloneMedia =
     window.matchMedia && window.matchMedia('(display-mode: standalone)');
 
-  function isStandaloneMode() {
-    return Boolean(
+  function isInsideInstalledApp() {
+    const ua = window.navigator.userAgent || '';
+    const isStandalone = Boolean(
       (standaloneMedia && standaloneMedia.matches) || window.navigator.standalone === true
     );
+    const isElectron = /Electron/i.test(ua);
+    return isStandalone || isElectron;
   }
 
   function isIosDevice() {
@@ -1380,80 +1394,111 @@ function initInstallPrompt() {
     return (isClassicIos || isIpadOs) && !window.MSStream;
   }
 
-  function hideInstallButton() {
-    installBtn.hidden = true;
-  }
-
-  function showInstallButton() {
-    if (!isStandaloneMode()) {
-      installBtn.hidden = false;
+  function isSafeDownloadUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed) return false;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
     }
   }
 
-  function openIosModal() {
-    if (!iosModal) return;
-    if (iosHint) {
-      iosHint.textContent = IOS_HINT_TEXT;
+  function configureDownloadOption(anchorEl, statusEl, url) {
+    if (!anchorEl || !statusEl) return;
+    if (isSafeDownloadUrl(url)) {
+      anchorEl.setAttribute('href', url.trim());
+      anchorEl.setAttribute('target', '_blank');
+      anchorEl.setAttribute('rel', 'noopener noreferrer');
+      anchorEl.classList.remove('is-disabled');
+      anchorEl.removeAttribute('aria-disabled');
+      anchorEl.removeAttribute('tabindex');
+      statusEl.textContent = 'unduh';
+    } else {
+      anchorEl.setAttribute('href', '#');
+      anchorEl.removeAttribute('target');
+      anchorEl.removeAttribute('rel');
+      anchorEl.classList.add('is-disabled');
+      anchorEl.setAttribute('aria-disabled', 'true');
+      anchorEl.setAttribute('tabindex', '-1');
+      statusEl.textContent = 'segera hadir';
     }
-    iosModal.hidden = false;
+  }
+
+  function hideDownloadButton() {
+    downloadBtn.hidden = true;
+  }
+
+  function openDownloadModal() {
+    if (!downloadModal) return;
+    if (pwaHint) {
+      pwaHint.textContent = '';
+      pwaHint.hidden = true;
+    }
+    downloadModal.hidden = false;
     document.body.classList.add('modal-open');
-    if (iosCloseBtn) iosCloseBtn.focus();
+    if (closeX) closeX.focus();
   }
 
-  function closeIosModal() {
-    if (!iosModal || iosModal.hidden) return;
-    iosModal.hidden = true;
-    // Keep modal-open if inbox reading modal is currently open
+  function closeDownloadModal() {
+    if (!downloadModal || downloadModal.hidden) return;
+    downloadModal.hidden = true;
     const readModal = document.getElementById('read-modal');
     if (!readModal || readModal.hidden) {
       document.body.classList.remove('modal-open');
     }
-    installBtn.focus();
+    downloadBtn.focus();
   }
 
-  // Already running as installed standalone PWA -> keep hidden
-  if (isStandaloneMode()) {
-    hideInstallButton();
+  // Hide inside installed PWA (standalone) or Electron desktop app
+  if (isInsideInstalledApp()) {
+    hideDownloadButton();
     return;
   }
 
-  // iOS Safari does not fire beforeinstallprompt -> show button with Share hint
-  if (isIosDevice()) {
-    showInstallButton();
-  }
+  configureDownloadOption(androidLink, androidStatus, DOWNLOAD_ANDROID_URL);
+  configureDownloadOption(windowsLink, windowsStatus, DOWNLOAD_WINDOWS_URL);
+  downloadBtn.hidden = false;
 
-  // Android / Chrome / Edge one-click install prompt
+  // Capture Android / Chrome / Edge PWA install prompt for the PWA link
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    showInstallButton();
   });
 
-  installBtn.addEventListener('click', async () => {
-    if (deferredPrompt) {
-      try {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          hideInstallButton();
+  downloadBtn.addEventListener('click', openDownloadModal);
+
+  if (pwaLink) {
+    pwaLink.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        try {
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            closeDownloadModal();
+            hideDownloadButton();
+          }
+        } catch {
+          // Ignore dismissed prompt errors
+        } finally {
+          deferredPrompt = null;
         }
-      } catch {
-        // Ignore dismissed prompt errors
-      } finally {
-        deferredPrompt = null;
+        return;
       }
-      return;
-    }
 
-    if (isIosDevice()) {
-      openIosModal();
-    }
-  });
+      if (pwaHint) {
+        pwaHint.textContent = isIosDevice() ? IOS_HINT_TEXT : GENERIC_PWA_HINT;
+        pwaHint.hidden = false;
+      }
+    });
+  }
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
-    closeIosModal();
-    hideInstallButton();
+    closeDownloadModal();
+    hideDownloadButton();
     showToast('Aplikasi berhasil dipasang.');
   });
 
@@ -1461,24 +1506,23 @@ function initInstallPrompt() {
     standaloneMedia.addEventListener('change', (event) => {
       if (event.matches) {
         deferredPrompt = null;
-        closeIosModal();
-        hideInstallButton();
+        closeDownloadModal();
+        hideDownloadButton();
       }
     });
   }
 
-  if (iosCloseX) iosCloseX.addEventListener('click', closeIosModal);
-  if (iosCloseBtn) iosCloseBtn.addEventListener('click', closeIosModal);
-  if (iosModal) {
-    iosModal.addEventListener('click', (event) => {
-      if (event.target === iosModal) {
-        closeIosModal();
+  if (closeX) closeX.addEventListener('click', closeDownloadModal);
+  if (downloadModal) {
+    downloadModal.addEventListener('click', (event) => {
+      if (event.target === downloadModal) {
+        closeDownloadModal();
       }
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !iosModal.hidden) {
+      if (event.key === 'Escape' && !downloadModal.hidden) {
         event.preventDefault();
-        closeIosModal();
+        closeDownloadModal();
       }
     });
   }

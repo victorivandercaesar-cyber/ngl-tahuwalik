@@ -61,7 +61,7 @@
               <path d="m7 10 5 5 5-5" />
               <path d="M5 21h14" />
             </svg>
-            <span>Install app</span>
+            <span>Download</span>
           </button>
           <button
             type="button"
@@ -298,26 +298,26 @@
       </footer>
     </div>
 
-    <!-- iOS Install Hint Modal -->
+    <!-- Download Modal (Android / Windows / PWA) -->
     <div
-      id="ios-install-modal"
+      id="download-modal"
       class="modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="ios-install-title"
+      aria-labelledby="download-modal-title"
       hidden
     >
       <div class="modal-dialog modal-dialog--narrow">
         <div class="modal-header">
           <div class="modal-title-group">
-            <h2 id="ios-install-title" class="modal-title">Install ngl.tahuwalik</h2>
-            <p class="modal-subtitle mono">safari · ios / ipados</p>
+            <h2 id="download-modal-title" class="modal-title">Download ngl.tahuwalik</h2>
+            <p class="modal-subtitle mono">pilih platform</p>
           </div>
           <button
             type="button"
-            id="ios-install-close-x"
+            id="download-modal-close-x"
             class="icon-btn icon-btn--ghost"
-            aria-label="Tutup petunjuk install"
+            aria-label="Tutup menu download"
           >
             <svg
               viewBox="0 0 24 24"
@@ -334,13 +334,42 @@
         </div>
 
         <div class="modal-body">
-          <p id="ios-install-hint" class="burn-copy"></p>
-        </div>
+          <div class="download-options">
+            <a
+              id="download-android-link"
+              class="download-option is-disabled"
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              <span class="download-option-label">
+                <span class="download-option-title">Android (.apk)</span>
+                <span class="download-option-sub">installer langsung</span>
+              </span>
+              <span id="download-android-status" class="download-option-status">segera hadir</span>
+            </a>
 
-        <div class="modal-footer modal-footer--end">
-          <button type="button" id="ios-install-close-btn" class="btn btn-primary btn-sm">
-            Mengerti
-          </button>
+            <a
+              id="download-windows-link"
+              class="download-option is-disabled"
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              <span class="download-option-label">
+                <span class="download-option-title">Windows (.exe)</span>
+                <span class="download-option-sub">aplikasi desktop</span>
+              </span>
+              <span id="download-windows-status" class="download-option-status">segera hadir</span>
+            </a>
+          </div>
+
+          <div class="download-pwa-row">
+            <button type="button" id="download-pwa-link" class="text-link-btn">
+              Pasang versi ringan (PWA)
+            </button>
+            <p id="download-pwa-hint" class="download-pwa-hint" hidden></p>
+          </div>
         </div>
       </div>
     </div>
