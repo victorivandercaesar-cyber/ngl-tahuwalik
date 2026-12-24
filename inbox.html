@@ -41,6 +41,27 @@
         <div class="topbar-actions">
           <button
             type="button"
+            id="install-app-btn"
+            class="btn btn-secondary btn-sm install-btn"
+            hidden
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            <span>Install app</span>
+          </button>
+          <button
+            type="button"
             class="icon-btn"
             data-theme-toggle
             aria-label="Ganti ke tema gelap"
@@ -262,6 +283,53 @@
           </button>
           <button type="button" id="burn-confirm-btn" class="btn btn-danger btn-sm">
             Hapus &amp; tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS Install Hint Modal -->
+    <div
+      id="ios-install-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ios-install-title"
+      hidden
+    >
+      <div class="modal-dialog modal-dialog--narrow">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="ios-install-title" class="modal-title">Install ngl.tahuwalik</h2>
+            <p class="modal-subtitle mono">safari · ios / ipados</p>
+          </div>
+          <button
+            type="button"
+            id="ios-install-close-x"
+            class="icon-btn icon-btn--ghost"
+            aria-label="Tutup petunjuk install"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p id="ios-install-hint" class="burn-copy"></p>
+        </div>
+
+        <div class="modal-footer modal-footer--end">
+          <button type="button" id="ios-install-close-btn" class="btn btn-primary btn-sm">
+            Mengerti
           </button>
         </div>
       </div>

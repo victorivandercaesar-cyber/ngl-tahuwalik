@@ -631,6 +631,27 @@ textarea {
   cursor: pointer;
 }
 
+/* Minimalist PWA Install button -------------------------------------------- */
+
+.install-btn {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.install-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.install-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 /* Send page recipient badge ------------------------------------------------ */
 
 .recipient-row {

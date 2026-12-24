@@ -1348,11 +1348,149 @@ async function initResetPage() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* PWA Install Prompt (Android/Chrome/Edge + iOS Safari hint)                 */
+/* -------------------------------------------------------------------------- */
+
+function initInstallPrompt() {
+  const installBtn = document.getElementById('install-app-btn');
+  if (!installBtn) return;
+
+  const iosModal = document.getElementById('ios-install-modal');
+  const iosHint = document.getElementById('ios-install-hint');
+  const iosCloseX = document.getElementById('ios-install-close-x');
+  const iosCloseBtn = document.getElementById('ios-install-close-btn');
+
+  const IOS_HINT_TEXT = 'Ketuk ikon Share (↑) di bawah, lalu pilih Add to Home Screen.';
+  let deferredPrompt = null;
+
+  const standaloneMedia =
+    window.matchMedia && window.matchMedia('(display-mode: standalone)');
+
+  function isStandaloneMode() {
+    return Boolean(
+      (standaloneMedia && standaloneMedia.matches) || window.navigator.standalone === true
+    );
+  }
+
+  function isIosDevice() {
+    const ua = window.navigator.userAgent || '';
+    const isClassicIos = /iPad|iPhone|iPod/.test(ua);
+    const isIpadOs =
+      window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    return (isClassicIos || isIpadOs) && !window.MSStream;
+  }
+
+  function hideInstallButton() {
+    installBtn.hidden = true;
+  }
+
+  function showInstallButton() {
+    if (!isStandaloneMode()) {
+      installBtn.hidden = false;
+    }
+  }
+
+  function openIosModal() {
+    if (!iosModal) return;
+    if (iosHint) {
+      iosHint.textContent = IOS_HINT_TEXT;
+    }
+    iosModal.hidden = false;
+    document.body.classList.add('modal-open');
+    if (iosCloseBtn) iosCloseBtn.focus();
+  }
+
+  function closeIosModal() {
+    if (!iosModal || iosModal.hidden) return;
+    iosModal.hidden = true;
+    // Keep modal-open if inbox reading modal is currently open
+    const readModal = document.getElementById('read-modal');
+    if (!readModal || readModal.hidden) {
+      document.body.classList.remove('modal-open');
+    }
+    installBtn.focus();
+  }
+
+  // Already running as installed standalone PWA -> keep hidden
+  if (isStandaloneMode()) {
+    hideInstallButton();
+    return;
+  }
+
+  // iOS Safari does not fire beforeinstallprompt -> show button with Share hint
+  if (isIosDevice()) {
+    showInstallButton();
+  }
+
+  // Android / Chrome / Edge one-click install prompt
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    showInstallButton();
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      try {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          hideInstallButton();
+        }
+      } catch {
+        // Ignore dismissed prompt errors
+      } finally {
+        deferredPrompt = null;
+      }
+      return;
+    }
+
+    if (isIosDevice()) {
+      openIosModal();
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    closeIosModal();
+    hideInstallButton();
+    showToast('Aplikasi berhasil dipasang.');
+  });
+
+  if (standaloneMedia && typeof standaloneMedia.addEventListener === 'function') {
+    standaloneMedia.addEventListener('change', (event) => {
+      if (event.matches) {
+        deferredPrompt = null;
+        closeIosModal();
+        hideInstallButton();
+      }
+    });
+  }
+
+  if (iosCloseX) iosCloseX.addEventListener('click', closeIosModal);
+  if (iosCloseBtn) iosCloseBtn.addEventListener('click', closeIosModal);
+  if (iosModal) {
+    iosModal.addEventListener('click', (event) => {
+      if (event.target === iosModal) {
+        closeIosModal();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !iosModal.hidden) {
+        event.preventDefault();
+        closeIosModal();
+      }
+    });
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Bootstrap                                                                  */
 /* -------------------------------------------------------------------------- */
 
 function bootstrap() {
   initThemeToggle();
+  initInstallPrompt();
   const page = document.body.getAttribute('data-page');
 
   if (page === 'index') {
